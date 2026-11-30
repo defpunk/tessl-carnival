@@ -48,6 +48,16 @@ describe('layoutMidway', () => {
     expect(isBlocked(map, -1, 0)).toBe(true);
   });
 
+  it('puts an ice rink by the gate, where the bottom-left tent was', () => {
+    const map = layoutMidway(['water-cannon']);
+    const rink = map.props.find((p) => p.kind === 'ice-rink');
+    expect(rink).toMatchObject({ x: 2, w: 4, h: 4 });
+    expect(rink!.y).toBeGreaterThan(map.booths[0].y);
+    expect(isBlocked(map, rink!.x, rink!.y)).toBe(true);
+    const tents = map.props.filter((p) => p.kind === 'round-tent');
+    expect(tents.every((tent) => tent.y < map.booths[0].y)).toBe(true);
+  });
+
   it('lets the player reach every booth from the gate', () => {
     const ids = Array.from({ length: 7 }, (_, i) => `game-${i}`);
     const map = layoutMidway(ids);
