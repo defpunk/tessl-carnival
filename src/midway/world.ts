@@ -43,6 +43,7 @@ export type PropKind =
   | 'carousel'
   | 'ice-rink'
   | 'christmas-tree'
+  | 'helter-skelter'
   | 'wagon'
   | 'cart'
   | 'ticket-booth'
@@ -182,9 +183,10 @@ export function layoutMidway(gameIds: readonly string[]): MidwayMap {
     }
   }
 
-  // Beside the booths: wagons and carts on the left, a tent and carts on the right.
+  // Beside the booths: wagons and carts on the left, a helter skelter and carts
+  // on the right.
   const side = FIRST_ROW_Y;
-  // A billboard for AI DevCon London, rising above the peaked tent on the right.
+  // A billboard for AI DevCon London, rising behind the helter skelter on the right.
   add('billboard', 19, side - 1, 3, 1);
   add('wagon', 2, side, 3, 1, 0);
   add('wagon', 2, side + 2, 3, 1, 1);
@@ -192,7 +194,7 @@ export function layoutMidway(gameIds: readonly string[]): MidwayMap {
   add('bench', 5, side + 3);
   add('balloons', 1, side + 4);
   add('planter', 6, side + 5);
-  add('peaked-tent', 18, side, 4, 3, 1);
+  add('helter-skelter', 17, side, 5, 4);
   add('cart', 17, side + 4, 1, 1, 1);
   add('cart', 21, side + 4, 1, 1, 2);
   add('bench', 19, side + 5);

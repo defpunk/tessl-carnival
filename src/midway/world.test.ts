@@ -67,6 +67,16 @@ describe('layoutMidway', () => {
     expect(tents.map((tent) => [tent.x, tent.y])).toEqual([[19, 1]]);
   });
 
+  it('puts a helter skelter beside the booths on the right, where the red tent was', () => {
+    const map = layoutMidway(['water-cannon']);
+    const skelter = map.props.find((p) => p.kind === 'helter-skelter');
+    expect(skelter).toMatchObject({ x: 17, w: 5, h: 4 });
+    expect(skelter!.x).toBeGreaterThan(map.booths[1].x + map.booths[1].w);
+    expect(isBlocked(map, skelter!.x, skelter!.y)).toBe(true);
+    const tents = map.props.filter((p) => p.kind === 'peaked-tent');
+    expect(tents.map((tent) => [tent.x, tent.y, tent.variant])).toEqual([[15, 1, 0]]);
+  });
+
   it('lets the player reach every booth from the gate', () => {
     const ids = Array.from({ length: 7 }, (_, i) => `game-${i}`);
     const map = layoutMidway(ids);
