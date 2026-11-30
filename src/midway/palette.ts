@@ -40,6 +40,8 @@ export const palette = {
   pink: '#f59ac0',
   pinkShade: '#e076a4',
   purple: '#c084fc',
+  wine: '#8e2346',
+  wineShade: '#6b1834',
   wood: colors.wood,
   woodDark: '#6b4429',
   woodLight: '#b7834f',

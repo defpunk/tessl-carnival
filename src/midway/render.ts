@@ -965,7 +965,7 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
     kind === 0
       ? { top: palette.cream, left: palette.red, right: palette.redShade }
       : kind === 1
-        ? { top: palette.cream, left: palette.pink, right: palette.pinkShade }
+        ? { top: palette.cream, left: palette.wine, right: palette.wineShade }
         : kind === 2
           ? { top: palette.cream, left: palette.gold, right: palette.goldShade }
           : { top: palette.cream, left: palette.blue, right: palette.blueShade };
@@ -999,20 +999,36 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
       );
     box(ctx, x, y, w, d, 29, 2, palette.red, palette.red, palette.redShade);
   } else if (kind === 1) {
+    // A steaming pot of mulled wine on the roof.
+    const [cx, cy] = top;
+    poly(
+      ctx,
+      [
+        [cx - 8, cy - 2],
+        [cx + 8, cy - 2],
+        [cx + 7, cy - 11],
+        [cx - 7, cy - 11],
+      ],
+      palette.metalShade,
+    );
+    oval(ctx, cx, cy - 2, 8, 2, palette.metalShade);
+    oval(ctx, cx, cy - 11, 7, 2, palette.wineShade);
+    oval(ctx, cx - 9, cy - 8, 1.5, 1.5, palette.metal);
+    oval(ctx, cx + 9, cy - 8, 1.5, 1.5, palette.metal);
+    oval(ctx, cx - 2, cy - 11, 1.5, 0.8, palette.goldShade);
     for (let i = 0; i < 3; i++) {
-      const sx = top[0] - 7 + i * 7;
-      const bob = Math.sin(t * 2 + i) * 0.5;
+      const sx = cx - 4 + i * 4;
+      const sway = Math.sin(t * 2 + i) * 1.2;
       stroke(
         ctx,
         [
-          [sx, top[1]],
-          [sx, top[1] - 9],
+          [sx, cy - 13],
+          [sx + sway, cy - 17],
+          [sx - sway, cy - 21],
         ],
-        palette.cream,
+        palette.snowLight,
         1,
       );
-      oval(ctx, sx, top[1] - 13 + bob, 4.5, 4.5, palette.pink);
-      oval(ctx, sx - 1.5, top[1] - 14.5 + bob, 1.8, 1.8, palette.cream);
     }
   } else if (kind === 2) {
     // A giant hot dog on the roof.
