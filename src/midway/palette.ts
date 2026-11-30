@@ -8,8 +8,8 @@ const { colors } = theme;
  * uses live here.
  */
 export const palette = {
-  sky: '#38b4e6',
-  skyHigh: '#1f9bd6',
+  sky: '#f7943a',
+  skyHigh: '#9b3f8f',
   cloud: '#bfeafc',
   cloudShade: '#94d8f4',
   haze: '#c9e4f2',
