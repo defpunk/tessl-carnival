@@ -254,11 +254,11 @@ export function groundBounds(map: MidwayMap): Box {
   };
 }
 
-/** The open field round the midway, filling the view from the horizon down. */
+/** The snowy field round the midway, filling the view from the horizon down. */
 export function drawField(ctx: Ctx, view: Box) {
   ctx.fillStyle = palette.haze;
   ctx.fillRect(view.left, HORIZON, view.right - view.left, 6);
-  ctx.fillStyle = palette.grass;
+  ctx.fillStyle = palette.snow;
   ctx.fillRect(view.left, HORIZON + 6, view.right - view.left, Math.max(0, view.bottom - HORIZON));
 }
 
@@ -275,7 +275,7 @@ export interface GroundLayer {
 }
 
 /**
- * Draws the parts of the ground that never change (the grass, paths, trees
+ * Draws the parts of the ground that never change (the snow, paths, trees
  * and the hedge's back two sides) once, onto an off-screen canvas covering
  * groundBounds(map). It uses `scale` device pixels per world pixel, or less
  * when that would make the canvas too big, so its size stays bounded however
@@ -291,22 +291,21 @@ export function drawGroundLayer(map: MidwayMap, wanted: number): GroundLayer {
   const ctx = canvas.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, -bounds.left * scale, -bounds.top * scale);
 
-  // Lighter plots of grass inside the hedge, raised a little above the paths.
-  poly(ctx, rectPoints({ x: 0, y: 0, w: map.width, h: map.height }), palette.grassLight);
-  for (const path of map.paths) poly(ctx, rectPoints(path, 3), palette.grassEdge);
+  // Fresh snow inside the hedge, banked a little above the trodden paths.
+  poly(ctx, rectPoints({ x: 0, y: 0, w: map.width, h: map.height }), palette.snowLight);
+  for (const path of map.paths) poly(ctx, rectPoints(path, 3), palette.snowEdge);
   for (const path of map.paths) poly(ctx, rectPoints(path), palette.path);
 
-  // Tufts of grass.
-  ctx.strokeStyle = palette.grassDark;
+  // Little drifts in the snow.
+  ctx.strokeStyle = palette.snowDark;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let y = 1; y < map.height - 1; y++) {
     for (let x = 1; x < map.width - 1; x++) {
       if (map.ground[y * map.width + x] !== 'grass' || hash(x, y) > 0.5) continue;
       const [px, py] = at(x + hash(x, y, 1), y + hash(x, y, 2));
-      ctx.moveTo(px - 2, py - 2);
-      ctx.lineTo(px, py);
-      ctx.lineTo(px + 2, py - 3);
+      ctx.moveTo(px - 3, py);
+      ctx.quadraticCurveTo(px, py - 3, px + 3, py);
     }
   }
   ctx.stroke();
@@ -336,6 +335,9 @@ function tree(ctx: Ctx, x: number, y: number) {
   oval(ctx, px, py - 20, 11, 11, palette.hedgeDark);
   oval(ctx, px - 2, py - 22, 9, 9, palette.hedge);
   oval(ctx, px - 4, py - 25, 4, 4, palette.hedgeLight);
+  // Snow settled on top of the crown.
+  oval(ctx, px - 1, py - 27, 8, 4, palette.snowDark);
+  oval(ctx, px - 2, py - 28, 6.5, 3, palette.snowLight);
 }
 
 function hedge(ctx: Ctx, area: Rect) {
@@ -347,7 +349,7 @@ function hedge(ctx: Ctx, area: Rect) {
     area.h - 0.3,
     0,
     9,
-    palette.hedgeLight,
+    palette.snowLight,
     palette.hedge,
     palette.hedgeDark,
   );
