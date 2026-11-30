@@ -29,6 +29,8 @@ export const palette = {
   pine: '#2f6b3e',
   pineDark: '#214f2d',
   pineLight: '#4a8a55',
+  carrot: '#f07c1e',
+  carrotShade: '#c95f10',
   shadow: 'rgba(60, 80, 130, 0.24)',
 
   red: colors.stripeA,

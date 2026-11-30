@@ -63,8 +63,14 @@ describe('layoutMidway', () => {
     const tree = map.props.find((p) => p.kind === 'christmas-tree');
     expect(tree).toMatchObject({ x: 1, y: 1, w: 4, h: 4 });
     expect(isBlocked(map, tree!.x, tree!.y)).toBe(true);
-    const tents = map.props.filter((p) => p.kind === 'round-tent');
-    expect(tents.map((tent) => [tent.x, tent.y])).toEqual([[19, 1]]);
+  });
+
+  it('puts a dancing snowman inflatable in the top-right corner, where the blue tent was', () => {
+    const map = layoutMidway(['water-cannon']);
+    const snowman = map.props.find((p) => p.kind === 'snowman');
+    expect(snowman).toMatchObject({ x: 19, y: 1, w: 4, h: 4 });
+    expect(isBlocked(map, snowman!.x, snowman!.y)).toBe(true);
+    expect(map.props.some((p) => p.kind === 'round-tent')).toBe(false);
   });
 
   it('lets the player reach every booth from the gate', () => {
