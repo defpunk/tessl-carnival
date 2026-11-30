@@ -788,6 +788,172 @@ function christmasTree(ctx: Ctx, prop: Prop, t: number) {
   oval(ctx, tip[0] - 1.5, tip[1] - 1.5, 2, 2, palette.cream);
 }
 
+const SKELTER_TOWER = 0.45;
+const SKELTER_SLIDE = 0.95;
+const SKELTER_HEIGHT = 104;
+const SKELTER_TURNS = 2.5;
+const SKELTER_SEGMENTS = 40;
+const SKELTER_RIDERS = 4;
+/** How far past the bottom of the spiral the run-out reaches, as a share of the ride. */
+const SKELTER_RUN_OUT = 0.1;
+
+/**
+ * Where a rider is `s` of the way down the helter skelter: 0 is the top, 1 the
+ * foot of the spiral, and past 1 the straight run-out onto the mat.
+ */
+function skelterPoint(s: number) {
+  const mid = (SKELTER_TOWER + SKELTER_SLIDE) / 2;
+  if (s <= 1) {
+    // The spiral ends at the front, facing the gate.
+    const angle = Math.PI / 2 - (1 - s) * SKELTER_TURNS * Math.PI * 2;
+    return { angle, radius: mid, z: lerp(SKELTER_HEIGHT - 12, 4, s) };
+  }
+  const out = Math.min(1, (s - 1) / SKELTER_RUN_OUT);
+  return { angle: Math.PI / 2, radius: mid + out * 0.7, z: 4 * (1 - out) };
+}
+
+/** A rider sitting on a mat, arms up, sliding along. */
+function slider(ctx: Ctx, x: number, y: number, look: Look, t: number, n: number) {
+  oval(ctx, x, y, 6, 2.4, palette.woodDark);
+  stroke(
+    ctx,
+    [
+      [x - 1, y - 3],
+      [x + 5, y - 1],
+    ],
+    look.pants,
+    2.6,
+  );
+  ctx.fillStyle = look.shirt;
+  ctx.beginPath();
+  ctx.roundRect(x - 4, y - 11, 7, 8.5, 3);
+  ctx.fill();
+  const wave = Math.sin(t * 6 + n * 2) * 1.5;
+  stroke(
+    ctx,
+    [
+      [x - 3.5, y - 10],
+      [x - 6, y - 16 + wave],
+    ],
+    look.skin,
+    2,
+  );
+  stroke(
+    ctx,
+    [
+      [x + 2.5, y - 10],
+      [x + 5, y - 16 - wave],
+    ],
+    look.skin,
+    2,
+  );
+  oval(ctx, x - 0.5, y - 14.5, 3.6, 3.6, look.skin);
+  ctx.fillStyle = look.hair;
+  ctx.beginPath();
+  ctx.arc(x - 0.5, y - 15, 3.8, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.fill();
+  oval(ctx, x - 1.5, y - 14.3, 0.6, 0.7, palette.ink);
+  oval(ctx, x + 1, y - 14.3, 0.6, 0.7, palette.ink);
+}
+
+/**
+ * A helter skelter: a striped tower with a slide spiralling down round it, and
+ * riders on mats sliding down it and off onto the mat at the bottom.
+ */
+function helterSkelter(ctx: Ctx, prop: Prop, t: number) {
+  // Set in the front-left corner of its plot, so the billboard behind stays in view.
+  const c = at(prop.x + 1, prop.y + prop.h - 1.05);
+  oval(
+    ctx,
+    c[0] + 8,
+    c[1] + 4,
+    SKELTER_SLIDE * ISO_RX * 1.15,
+    SKELTER_SLIDE * ISO_RY * 1.15,
+    palette.shadow,
+  );
+  // The mat at the foot of the run-out.
+  const landing = rimPoint(c, SKELTER_SLIDE + 0.55, Math.PI / 2, 0);
+  oval(ctx, landing[0], landing[1], 14, 6, palette.woodDark);
+  oval(ctx, landing[0], landing[1] - 1, 12, 4.6, palette.wood);
+
+  const riders = Array.from({ length: SKELTER_RIDERS }, (_, n) => {
+    const s = (t * 0.09 + n / SKELTER_RIDERS) % 1;
+    return { n, s: s * (1 + SKELTER_RUN_OUT) };
+  });
+
+  /** One stretch of slide from `s0` to `s1`, then any riders on it. */
+  const stretch = (s0: number, s1: number) => {
+    const p0 = skelterPoint(s0);
+    const p1 = skelterPoint(s1);
+    const inner0 = s0 <= 1 ? SKELTER_TOWER : p0.radius - 0.27;
+    const inner1 = s1 <= 1 ? SKELTER_TOWER : p1.radius - 0.27;
+    const outer0 = s0 <= 1 ? SKELTER_SLIDE : p0.radius + 0.27;
+    const outer1 = s1 <= 1 ? SKELTER_SLIDE : p1.radius + 0.27;
+    const shade = Math.cos((p0.angle + p1.angle) / 2) > 0.45;
+    poly(
+      ctx,
+      [
+        rimPoint(c, outer0, p0.angle, p0.z),
+        rimPoint(c, outer1, p1.angle, p1.z),
+        rimPoint(c, outer1, p1.angle, p1.z - 5),
+        rimPoint(c, outer0, p0.angle, p0.z - 5),
+      ],
+      palette.redShade,
+    );
+    poly(
+      ctx,
+      [
+        rimPoint(c, inner0, p0.angle, p0.z),
+        rimPoint(c, outer0, p0.angle, p0.z),
+        rimPoint(c, outer1, p1.angle, p1.z),
+        rimPoint(c, inner1, p1.angle, p1.z),
+      ],
+      shade ? palette.goldShade : palette.gold,
+    );
+    stroke(
+      ctx,
+      [rimPoint(c, outer0, p0.angle, p0.z + 2), rimPoint(c, outer1, p1.angle, p1.z + 2)],
+      palette.red,
+      1.6,
+    );
+    for (const { n, s } of riders) {
+      if (s < s0 || s >= s1) continue;
+      const p = skelterPoint(s);
+      const seat = rimPoint(c, p.radius, p.angle, p.z);
+      slider(ctx, seat[0], seat[1], visitorLook(n + 11), t, n);
+    }
+  };
+
+  // The slide behind the tower, then the tower, then the slide in front of it.
+  const ends = Array.from({ length: SKELTER_SEGMENTS + 2 }, (_, k) =>
+    k <= SKELTER_SEGMENTS ? k / SKELTER_SEGMENTS : 1 + SKELTER_RUN_OUT,
+  );
+  const behind = (k: number) => Math.sin(skelterPoint((ends[k] + ends[k + 1]) / 2).angle) < 0;
+  for (let k = 0; k < ends.length - 1; k++) if (behind(k)) stretch(ends[k], ends[k + 1]);
+
+  cylinder(ctx, c, SKELTER_TOWER, 0, SKELTER_HEIGHT, RED, 12);
+  // The door at the foot of the tower, where riders climb up with their mats.
+  const door: Pt[] = [];
+  for (let i = 0; i <= 4; i++)
+    door.push(rimPoint(c, SKELTER_TOWER, lerp(Math.PI * 0.62, Math.PI * 0.82, i / 4), 0));
+  const lintel = rimPoint(c, SKELTER_TOWER, Math.PI * 0.72, 16);
+  poly(
+    ctx,
+    [...door, [door[4][0], lintel[1] + 2], lintel, [door[0][0], lintel[1] + 2]],
+    palette.opening,
+  );
+
+  for (let k = 0; k < ends.length - 1; k++) if (!behind(k)) stretch(ends[k], ends[k + 1]);
+
+  // The roof over the top, with a flag.
+  const roofR = SKELTER_TOWER * 1.55;
+  scallopRing(ctx, c, roofR, SKELTER_HEIGHT, 8, 3, [palette.red, palette.cream]);
+  dome(ctx, c, roofR, SKELTER_HEIGHT, 30, RED, 0, 10);
+  const apex = c[1] - SKELTER_HEIGHT - 30;
+  knob(ctx, c[0], apex);
+  flag(ctx, c[0], apex - 2, t, palette.gold);
+}
+
 /** A large inflatable snowman, dancing on its tethers: it sways, bobs and waves. */
 function snowman(ctx: Ctx, prop: Prop, t: number) {
   const c = at(prop.x + prop.w / 2, prop.y + prop.h / 2);
@@ -1894,6 +2060,7 @@ const PROP_HEIGHTS: Record<Prop['kind'], number> = {
   carousel: 86,
   'ice-rink': 52,
   'christmas-tree': 150,
+  'helter-skelter': 150,
   snowman: 150,
   wagon: 38,
   cart: 50,
@@ -2093,6 +2260,8 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
       return iceRink(ctx, prop, t);
     case 'christmas-tree':
       return christmasTree(ctx, prop, t);
+    case 'helter-skelter':
+      return helterSkelter(ctx, prop, t);
     case 'snowman':
       return snowman(ctx, prop, t);
     case 'wagon':
