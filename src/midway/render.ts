@@ -788,6 +788,163 @@ function christmasTree(ctx: Ctx, prop: Prop, t: number) {
   oval(ctx, tip[0] - 1.5, tip[1] - 1.5, 2, 2, palette.cream);
 }
 
+/** A large inflatable snowman, dancing on its tethers: it sways, bobs and waves. */
+function snowman(ctx: Ctx, prop: Prop, t: number) {
+  const c = at(prop.x + prop.w / 2, prop.y + prop.h / 2);
+  const sway = Math.sin(t * 2.4) * 0.14;
+  const bob = Math.abs(Math.sin(t * 2.4)) * 5;
+  const squash = 1 + Math.sin(t * 4.8) * 0.03;
+  oval(ctx, c[0] + 6, c[1] + 2, 1.5 * ISO_RX, 1.5 * ISO_RY, palette.shadow);
+
+  // The blower and the guy ropes that hold it down.
+  const blower = [prop.x + prop.w / 2 + 0.7, prop.y + prop.h / 2 + 0.7] as const;
+  box(
+    ctx,
+    blower[0],
+    blower[1],
+    0.5,
+    0.4,
+    0,
+    8,
+    palette.metal,
+    palette.metalShade,
+    palette.metalShade,
+  );
+  for (const [dx, dy] of [
+    [-1.6, 0.2],
+    [1.6, -0.2],
+    [0.2, 1.6],
+  ]) {
+    const peg = at(prop.x + prop.w / 2 + dx, prop.y + prop.h / 2 + dy);
+    stroke(
+      ctx,
+      [peg, [c[0] + dx * 12 + Math.sin(t * 2.4) * 8, c[1] - 52 - bob]],
+      palette.metalShade,
+      1,
+    );
+    oval(ctx, peg[0], peg[1], 2, 1, palette.woodDark);
+  }
+
+  ctx.save();
+  ctx.translate(c[0], c[1]);
+  ctx.rotate(sway);
+  ctx.scale(1 / squash, squash);
+  ctx.translate(0, -bob);
+
+  // Three puffy balls of snow, the bottom one biggest.
+  const ball = (y: number, r: number) => {
+    oval(ctx, 0, y, r, r * 0.95, palette.snowDark);
+    oval(ctx, -r * 0.12, y - r * 0.08, r * 0.88, r * 0.84, palette.snow);
+    oval(ctx, -r * 0.35, y - r * 0.4, r * 0.3, r * 0.22, palette.snowLight);
+  };
+  ball(-30, 32);
+  ball(-78, 24);
+  ball(-114, 17);
+
+  // Stick arms, one waving above its head.
+  const wave = Math.sin(t * 6) * 0.5;
+  stroke(
+    ctx,
+    [
+      [-20, -86],
+      [-40, -100 - wave * 10],
+      [-46, -118 - wave * 18],
+    ],
+    palette.woodDark,
+    3,
+  );
+  stroke(
+    ctx,
+    [
+      [-40, -100 - wave * 10],
+      [-50, -104 - wave * 10],
+    ],
+    palette.woodDark,
+    2,
+  );
+  stroke(
+    ctx,
+    [
+      [20, -86],
+      [40, -80 + wave * 8],
+      [52, -86 + wave * 12],
+    ],
+    palette.woodDark,
+    3,
+  );
+
+  // A red scarf with its tail flapping.
+  oval(ctx, 0, -98, 17, 5, palette.red);
+  poly(
+    ctx,
+    [
+      [6, -98],
+      [14, -98],
+      [16 + Math.sin(t * 5) * 3, -74],
+      [8 + Math.sin(t * 5) * 3, -74],
+    ],
+    palette.redShade,
+  );
+
+  // Coal buttons, eyes and smile, and a carrot nose.
+  for (const y of [-92, -78, -64]) oval(ctx, 0, y + 8, 2.6, 2.6, palette.ink);
+  oval(ctx, -6, -118, 2.4, 2.4, palette.ink);
+  oval(ctx, 6, -118, 2.4, 2.4, palette.ink);
+  for (let k = 0; k < 5; k++)
+    oval(ctx, -7 + k * 3.5, -106 + Math.sin((k / 4) * Math.PI) * 3, 1.3, 1.3, palette.ink);
+  poly(
+    ctx,
+    [
+      [0, -116],
+      [0, -110],
+      [14, -112],
+    ],
+    palette.carrot,
+  );
+  stroke(
+    ctx,
+    [
+      [0, -110],
+      [14, -112],
+    ],
+    palette.carrotShade,
+    1,
+  );
+
+  // A tall top hat, tipped by the dance.
+  poly(
+    ctx,
+    [
+      [-18, -128],
+      [18, -128],
+      [18, -132],
+      [-18, -132],
+    ],
+    palette.ink,
+  );
+  poly(
+    ctx,
+    [
+      [-11, -130],
+      [11, -130],
+      [11, -154],
+      [-11, -154],
+    ],
+    palette.ink,
+  );
+  poly(
+    ctx,
+    [
+      [-11, -134],
+      [11, -134],
+      [11, -138],
+      [-11, -138],
+    ],
+    palette.red,
+  );
+  ctx.restore();
+}
+
 // ── Square things ─────────────────────────────────────────────────────────
 
 /** A tent with a ridged roof running along the x axis. */
@@ -1737,6 +1894,7 @@ const PROP_HEIGHTS: Record<Prop['kind'], number> = {
   carousel: 86,
   'ice-rink': 52,
   'christmas-tree': 150,
+  snowman: 150,
   wagon: 38,
   cart: 50,
   'ticket-booth': 46,
@@ -1935,6 +2093,8 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
       return iceRink(ctx, prop, t);
     case 'christmas-tree':
       return christmasTree(ctx, prop, t);
+    case 'snowman':
+      return snowman(ctx, prop, t);
     case 'wagon':
       return wagon(ctx, prop);
     case 'cart':

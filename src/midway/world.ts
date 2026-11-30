@@ -43,6 +43,7 @@ export type PropKind =
   | 'carousel'
   | 'ice-rink'
   | 'christmas-tree'
+  | 'snowman'
   | 'wagon'
   | 'cart'
   | 'ticket-booth'
@@ -145,7 +146,7 @@ export function layoutMidway(gameIds: readonly string[]): MidwayMap {
   add('ferris-wheel', 6, 1, 4, 3);
   add('big-top', AVENUE_X - 1, 1, 4, 4);
   add('peaked-tent', 15, 1, 4, 3, 0);
-  add('round-tent', 19, 1, 4, 4, 1);
+  add('snowman', 19, 1, 4, 4);
   add('planter', 5, 5);
   add('planter', 9, 5);
   add('planter', 14, 5);
