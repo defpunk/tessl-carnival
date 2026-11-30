@@ -707,6 +707,87 @@ function iceRink(ctx: Ctx, prop: Prop, t: number) {
   );
 }
 
+const TREE_TIERS = 4;
+const TREE_HEIGHT = 140;
+const TREE_LIGHTS = [palette.gold, palette.red, palette.blue, palette.pink, palette.cream];
+
+/** A giant Christmas tree, hung with baubles and twinkling lights, with a star on top. */
+function christmasTree(ctx: Ctx, prop: Prop, t: number) {
+  const c = at(prop.x + prop.w / 2, prop.y + prop.h / 2);
+  const base = Math.min(prop.w, prop.h) / 2 - 0.35;
+  oval(ctx, c[0] + 6, c[1] + 2, base * ISO_RX * 1.1, base * ISO_RY * 1.1, palette.shadow);
+
+  // The trunk, in a striped tub.
+  poly(
+    ctx,
+    [
+      [c[0] - 5, c[1]],
+      [c[0] + 5, c[1]],
+      [c[0] + 5, c[1] - 24],
+      [c[0] - 5, c[1] - 24],
+    ],
+    palette.woodDark,
+  );
+  cylinder(ctx, c, 0.6, 0, 12, RED, 10);
+  oval(ctx, c[0], c[1] - 12, 0.6 * ISO_RX, 0.6 * ISO_RY, palette.woodDark);
+
+  // Tiers of branches from the bottom up, each narrower and dusted with snow.
+  const bottom = 18;
+  const step = (TREE_HEIGHT - bottom) / (TREE_TIERS + 1);
+  for (let i = 0; i < TREE_TIERS; i++) {
+    const r = base * (1 - i * 0.2);
+    const z = bottom + i * step;
+    const top: Pt = [c[0], c[1] - z - step * 2];
+    const left = rimPoint(c, r, Math.PI, z);
+    const right = rimPoint(c, r, 0, z);
+    const front = rimPoint(c, r, Math.PI / 2, z);
+    poly(ctx, [top, left, front], palette.pine);
+    poly(ctx, [top, front, right], palette.pineDark);
+    // A ragged hem of branch tips round the front.
+    for (let k = 0; k <= 8; k++) {
+      const p = rimPoint(c, r, (k / 8) * Math.PI, z);
+      oval(ctx, p[0], p[1] - 2, 5, 3, k < 3 ? palette.pineDark : palette.pineLight);
+    }
+    // Snow along the left of the tier.
+    poly(
+      ctx,
+      [top, [lerp(top[0], left[0], 0.55), lerp(top[1], left[1], 0.55)], [top[0] - 2, top[1] + 10]],
+      palette.snowLight,
+    );
+  }
+
+  // Baubles and lights round the front of each tier.
+  for (let i = 0; i < TREE_TIERS; i++) {
+    const r = base * (1 - i * 0.2) * 0.8;
+    const z = bottom + i * step + step * 0.45;
+    const count = 7 - i;
+    for (let k = 0; k < count; k++) {
+      const a = ((k + 0.5) / count) * Math.PI;
+      const p = rimPoint(c, r * (0.65 + 0.35 * Math.sin(a)), a, z);
+      const n = i * 3 + k;
+      if (n % 2 === 0) {
+        oval(ctx, p[0], p[1], 3.2, 3.2, TREE_LIGHTS[n % TREE_LIGHTS.length]);
+        oval(ctx, p[0] - 1, p[1] - 1, 1, 1, palette.white);
+      } else {
+        const on = Math.sin(t * 4 + n * 1.9) > -0.2;
+        oval(ctx, p[0], p[1], 1.8, 1.8, on ? palette.gold : palette.goldShade);
+      }
+    }
+  }
+
+  // The star on top, glinting.
+  const tip: Pt = [c[0], c[1] - bottom - (TREE_TIERS + 1) * step - 4];
+  const glint = 1 + Math.sin(t * 3) * 0.08;
+  const points: Pt[] = [];
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k / 10) * Math.PI * 2;
+    const r = (k % 2 === 0 ? 10 : 4.2) * glint;
+    points.push([tip[0] + Math.cos(a) * r, tip[1] + Math.sin(a) * r]);
+  }
+  poly(ctx, points, palette.gold);
+  oval(ctx, tip[0] - 1.5, tip[1] - 1.5, 2, 2, palette.cream);
+}
+
 // ── Square things ─────────────────────────────────────────────────────────
 
 /** A tent with a ridged roof running along the x axis. */
@@ -1655,6 +1736,7 @@ const PROP_HEIGHTS: Record<Prop['kind'], number> = {
   'ferris-wheel': 150,
   carousel: 86,
   'ice-rink': 52,
+  'christmas-tree': 150,
   wagon: 38,
   cart: 50,
   'ticket-booth': 46,
@@ -1851,6 +1933,8 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
       return carousel(ctx, prop, t);
     case 'ice-rink':
       return iceRink(ctx, prop, t);
+    case 'christmas-tree':
+      return christmasTree(ctx, prop, t);
     case 'wagon':
       return wagon(ctx, prop);
     case 'cart':
