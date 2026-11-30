@@ -903,7 +903,9 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
       ? { top: palette.cream, left: palette.red, right: palette.redShade }
       : kind === 1
         ? { top: palette.cream, left: palette.pink, right: palette.pinkShade }
-        : { top: palette.cream, left: palette.blue, right: palette.blueShade };
+        : kind === 2
+          ? { top: palette.cream, left: palette.gold, right: palette.goldShade }
+          : { top: palette.cream, left: palette.blue, right: palette.blueShade };
   box(ctx, x, y, w, d, 5, 14, body.top, body.left, body.right);
   stripedWall(ctx, { x, y: y + d }, { x: x + w, y: y + d }, 9, 3, 6, [palette.cream, body.left]);
   const wheelAt = at(x + w * 0.3, y + d + 0.02, 5);
@@ -950,17 +952,24 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
       oval(ctx, sx - 1.5, top[1] - 14.5 + bob, 1.8, 1.8, palette.cream);
     }
   } else if (kind === 2) {
-    stroke(ctx, [top, [top[0], top[1] - 22]], palette.metalShade, 1.2);
-    dome(ctx, [top[0], top[1] - 18], 0.75, 0, 9, BLUE, 0, 10);
-    for (let i = 0; i < 3; i++)
-      oval(
-        ctx,
-        top[0] - 6 + i * 6,
-        top[1] - 2,
-        2.5,
-        2.5,
-        [palette.pink, palette.cream, palette.woodLight][i],
-      );
+    // A giant hot dog on the roof.
+    const [cx, cy] = top;
+    oval(ctx, cx, cy - 4, 10, 4, palette.woodLight);
+    oval(ctx, cx, cy - 7, 11, 2.5, palette.redShade);
+    oval(ctx, cx, cy - 3, 9, 3, palette.board);
+    stroke(
+      ctx,
+      [
+        [cx - 8, cy - 7],
+        [cx - 5, cy - 8.5],
+        [cx - 2, cy - 7],
+        [cx + 1, cy - 8.5],
+        [cx + 4, cy - 7],
+        [cx + 7, cy - 8.5],
+      ],
+      palette.gold,
+      1.2,
+    );
   } else {
     // A giant drink on the roof.
     const [cx, cy] = top;
@@ -997,7 +1006,7 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
   }
 
   // A little sign above it all.
-  const sign = at(prop.x + 0.5, prop.y + 0.5, kind === 2 ? 50 : 42);
+  const sign = at(prop.x + 0.5, prop.y + 0.5, 42);
   onPlane(ctx, sign, () =>
     signBoard(ctx, CART_KINDS[kind].toUpperCase(), 30, 9, {
       board: palette.board,
