@@ -1,16 +1,21 @@
-# Water Cannon
+# Snowball Fight
 
-Soak the targets on the three rails before your tank runs dry.
+Snowball the elves dancing along the three rails before you run out of
+snowballs. The booth's folder and id are still `water-cannon`, so play links and
+saved scores from before keep working.
 
 ## How to play
 
-- Move the mouse to aim the cannon, and click to fire a shot of water.
-- You have 15 shots. The game ends when the tank is empty and the last shot has landed.
+- Move the mouse to aim the snowball gun, and click to throw a snowball.
+- The elves hop up and down as they dance along their rails, so aim where they
+  are, not where their feet land.
+- You have 15 snowballs. The game ends when you have thrown them all and the
+  last one has landed.
 - Click again on the game over screen to play another round.
 
 ## Scoring
 
-Each target scores 10 points for every 60 px/s of speed, rounded up:
+Each elf scores 10 points for every 60 px/s of speed, rounded up:
 
 | Rail   | Speed    | Points |
 | ------ | -------- | ------ |
@@ -20,13 +25,9 @@ Each target scores 10 points for every 60 px/s of speed, rounded up:
 
 Your final score is saved to the carnival's score board when the game ends.
 
-## Options
-
-Add `?shots=25` to the page URL to change the size of the tank, for example
-`http://localhost:5173/?shots=25#/play/water-cannon`.
-
 ## Files
 
-- `game.ts`: the game logic (`createState`, `fire`, `step`, `scoreForHit`) and the
-  `waterCannon` entry, the default export the midway finds.
+- `game.ts`: the game logic (`createState`, `fire`, `step`, `scoreForHit`,
+  `danceOffset`) and the `snowballFight` entry, the default export the midway
+  finds.
 - `game.test.ts`: tests for the game logic.
