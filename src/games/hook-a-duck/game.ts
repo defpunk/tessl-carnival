@@ -2,35 +2,35 @@ import { canvasFont, recordScore, theme, type CarnivalGame } from '../../carniva
 
 const { width: WIDTH, height: HEIGHT } = theme.canvas;
 
-export const CASTS = 8;
-export const DUCK_COUNT = 10;
-/** The values printed on the ducks' bases. Repeats make the small ones common. */
-export const DUCK_VALUES = [5, 5, 5, 10, 10, 10, 25, 50] as const;
-/** Radians per second round the stream. */
-export const STREAM_SPEED = 0.5;
-/** Seconds the hook takes to go down, and the same again to come back up. */
-export const HOOK_TIME = 0.35;
+export const THROWS = 8;
+export const REINDEER_COUNT = 10;
+/** The values on the reindeer's tags. Repeats make the small ones common. */
+export const REINDEER_VALUES = [5, 5, 5, 10, 10, 10, 25, 50] as const;
+/** Radians per second round the track. */
+export const TRACK_SPEED = 0.5;
+/** Seconds the lasso takes to drop, and the same again to come back up. */
+export const LASSO_TIME = 0.35;
 export const CATCH_RADIUS = 24;
-export const STREAM = { x: WIDTH / 2, y: 280, rx: 300, ry: 140 } as const;
-/** Where the line hangs from: the rod's tip, just under the awning. */
-const ROD_Y = 40;
+export const TRACK = { x: WIDTH / 2, y: 280, rx: 300, ry: 140 } as const;
+/** Where the rope hangs from: the beam just under the awning. */
+const BEAM_Y = 40;
 
-export interface Duck {
-  /** Where the duck is round the stream, in radians. */
+export interface Reindeer {
+  /** Where the reindeer is round the track, in radians. */
   angle: number;
-  /** The number on the duck's base, hidden until it is caught. */
+  /** The number on the reindeer's tag, hidden until it is roped. */
   value: number;
 }
 
-export interface Hook {
-  /** Where the cast aims. */
+export interface Lasso {
+  /** Where the throw aims. */
   x: number;
   y: number;
-  /** 0 is up at the rod, 1 is down at the aim point. */
+  /** 0 is up at the beam, 1 is down at the aim point. */
   depth: number;
-  motion: 'ready' | 'lowering' | 'raising';
-  /** The duck on the hook while it comes back up. */
-  caught: Duck | null;
+  motion: 'ready' | 'dropping' | 'pulling';
+  /** The reindeer in the loop while it comes back up. */
+  caught: Reindeer | null;
 }
 
 export interface Reveal {
@@ -40,176 +40,208 @@ export interface Reveal {
   age: number;
 }
 
-export interface HookADuckState {
-  ducks: Duck[];
-  hook: Hook;
+export interface RopeAReindeerState {
+  reindeer: Reindeer[];
+  lasso: Lasso;
   reveals: Reveal[];
-  casts: number;
+  throws: number;
   score: number;
   phase: 'playing' | 'over';
   random: () => number;
 }
 
 function randomValue(random: () => number): number {
-  return DUCK_VALUES[Math.floor(random() * DUCK_VALUES.length) % DUCK_VALUES.length];
+  return REINDEER_VALUES[Math.floor(random() * REINDEER_VALUES.length) % REINDEER_VALUES.length];
 }
 
-export function createState(random: () => number = Math.random): HookADuckState {
-  const ducks = Array.from({ length: DUCK_COUNT }, (_, i) => ({
-    angle: (i / DUCK_COUNT) * Math.PI * 2,
+export function createState(random: () => number = Math.random): RopeAReindeerState {
+  const reindeer = Array.from({ length: REINDEER_COUNT }, (_, i) => ({
+    angle: (i / REINDEER_COUNT) * Math.PI * 2,
     value: randomValue(random),
   }));
   return {
-    ducks,
-    hook: { x: STREAM.x, y: STREAM.y, depth: 0, motion: 'ready', caught: null },
+    reindeer,
+    lasso: { x: TRACK.x, y: TRACK.y, depth: 0, motion: 'ready', caught: null },
     reveals: [],
-    casts: CASTS,
+    throws: THROWS,
     score: 0,
     phase: 'playing',
     random,
   };
 }
 
-export function duckPosition(duck: Duck): { x: number; y: number } {
+export function reindeerPosition(deer: Reindeer): { x: number; y: number } {
   return {
-    x: STREAM.x + STREAM.rx * Math.cos(duck.angle),
-    y: STREAM.y + STREAM.ry * Math.sin(duck.angle),
+    x: TRACK.x + TRACK.rx * Math.cos(deer.angle),
+    y: TRACK.y + TRACK.ry * Math.sin(deer.angle),
   };
 }
 
-/** Where the hook is now, between the rod and the aim point. */
-export function hookPosition(hook: Hook): { x: number; y: number } {
-  return { x: hook.x, y: ROD_Y + (hook.y - ROD_Y) * hook.depth };
+/** Where the lasso's loop is now, between the beam and the aim point. */
+export function lassoPosition(lasso: Lasso): { x: number; y: number } {
+  return { x: lasso.x, y: BEAM_Y + (lasso.y - BEAM_Y) * lasso.depth };
 }
 
-/** The duck nearest the point, if one is close enough to hook. */
-export function duckAt(ducks: readonly Duck[], x: number, y: number): Duck | undefined {
-  let nearest: Duck | undefined;
+/** The reindeer nearest the point, if one is close enough to rope. */
+export function reindeerAt(
+  reindeer: readonly Reindeer[],
+  x: number,
+  y: number,
+): Reindeer | undefined {
+  let nearest: Reindeer | undefined;
   let nearestDistance = CATCH_RADIUS;
-  for (const duck of ducks) {
-    const pos = duckPosition(duck);
+  for (const deer of reindeer) {
+    const pos = reindeerPosition(deer);
     const distance = Math.hypot(pos.x - x, pos.y - y);
     if (distance <= nearestDistance) {
-      nearest = duck;
+      nearest = deer;
       nearestDistance = distance;
     }
   }
   return nearest;
 }
 
-/** Lowers the hook towards the aim point. Returns false if nothing was cast. */
-export function cast(state: HookADuckState, x: number, y: number): boolean {
-  if (state.phase !== 'playing' || state.casts === 0 || state.hook.motion !== 'ready') {
+/** Drops the lasso towards the aim point. Returns false if nothing was thrown. */
+export function throwLasso(state: RopeAReindeerState, x: number, y: number): boolean {
+  if (state.phase !== 'playing' || state.throws === 0 || state.lasso.motion !== 'ready') {
     return false;
   }
-  state.hook = { x, y: Math.max(y, ROD_Y), depth: 0, motion: 'lowering', caught: null };
-  state.casts -= 1;
+  state.lasso = { x, y: Math.max(y, BEAM_Y), depth: 0, motion: 'dropping', caught: null };
+  state.throws -= 1;
   return true;
 }
 
 /** Advances the game by `dt` seconds. */
-export function step(state: HookADuckState, dt: number): void {
-  for (const duck of state.ducks) {
-    duck.angle = (duck.angle + STREAM_SPEED * dt) % (Math.PI * 2);
+export function step(state: RopeAReindeerState, dt: number): void {
+  for (const deer of state.reindeer) {
+    deer.angle = (deer.angle + TRACK_SPEED * dt) % (Math.PI * 2);
   }
 
-  const { hook } = state;
-  if (hook.motion === 'lowering') {
-    hook.depth = Math.min(hook.depth + dt / HOOK_TIME, 1);
-    if (hook.depth === 1) {
-      const duck = duckAt(state.ducks, hook.x, hook.y);
-      if (duck) {
-        state.ducks = state.ducks.filter((d) => d !== duck);
-        hook.caught = duck;
-        state.score += duck.value;
-        state.reveals.push({ x: hook.x, y: hook.y, value: duck.value, age: 0 });
+  const { lasso } = state;
+  if (lasso.motion === 'dropping') {
+    lasso.depth = Math.min(lasso.depth + dt / LASSO_TIME, 1);
+    if (lasso.depth === 1) {
+      const deer = reindeerAt(state.reindeer, lasso.x, lasso.y);
+      if (deer) {
+        state.reindeer = state.reindeer.filter((d) => d !== deer);
+        lasso.caught = deer;
+        state.score += deer.value;
+        state.reveals.push({ x: lasso.x, y: lasso.y, value: deer.value, age: 0 });
       }
-      hook.motion = 'raising';
+      lasso.motion = 'pulling';
     }
-  } else if (hook.motion === 'raising') {
-    hook.depth = Math.max(hook.depth - dt / HOOK_TIME, 0);
-    if (hook.depth === 0) {
-      if (hook.caught) {
-        // The stall keeper drops the duck back in at the far side, with a new number.
-        state.ducks.push({ angle: (Math.PI * 3) / 2, value: randomValue(state.random) });
-        hook.caught = null;
+  } else if (lasso.motion === 'pulling') {
+    lasso.depth = Math.max(lasso.depth - dt / LASSO_TIME, 0);
+    if (lasso.depth === 0) {
+      if (lasso.caught) {
+        // The stall keeper lets the reindeer back on at the far side, with a new tag.
+        state.reindeer.push({ angle: (Math.PI * 3) / 2, value: randomValue(state.random) });
+        lasso.caught = null;
       }
-      hook.motion = 'ready';
+      lasso.motion = 'ready';
     }
   }
 
   for (const reveal of state.reveals) reveal.age += dt;
   state.reveals = state.reveals.filter((r) => r.age < 1);
 
-  if (state.casts === 0 && hook.motion === 'ready') state.phase = 'over';
+  if (state.throws === 0 && lasso.motion === 'ready') state.phase = 'over';
 }
 
-function drawDuck(ctx: CanvasRenderingContext2D, x: number, y: number) {
+function drawReindeer(ctx: CanvasRenderingContext2D, x: number, y: number) {
   const { colors } = theme;
-  ctx.fillStyle = colors.accent;
+  // Legs, then body, neck and head.
+  ctx.strokeStyle = colors.wood;
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.ellipse(x, y, 18, 12, 0, 0, Math.PI * 2);
+  for (const legX of [-12, -5, 6, 13]) {
+    ctx.moveTo(x + legX, y + 4);
+    ctx.lineTo(x + legX, y + 18);
+  }
+  ctx.stroke();
+  ctx.fillStyle = colors.wood;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 19, 10, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(x + 10, y - 12, 9, 0, Math.PI * 2);
+  ctx.ellipse(x + 17, y - 14, 9, 7, -0.3, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = colors.stripeA;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.moveTo(x + 18, y - 14);
-  ctx.lineTo(x + 26, y - 11);
-  ctx.lineTo(x + 18, y - 8);
-  ctx.fill();
+  ctx.moveTo(x + 12, y - 4);
+  ctx.lineTo(x + 15, y - 12);
+  ctx.stroke();
+  // Antlers.
+  ctx.strokeStyle = colors.muted;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + 14, y - 20);
+  ctx.lineTo(x + 8, y - 32);
+  ctx.moveTo(x + 11, y - 26);
+  ctx.lineTo(x + 4, y - 28);
+  ctx.moveTo(x + 18, y - 20);
+  ctx.lineTo(x + 22, y - 33);
+  ctx.moveTo(x + 20, y - 27);
+  ctx.lineTo(x + 27, y - 29);
+  ctx.stroke();
+  // Eye and red nose.
   ctx.fillStyle = colors.background;
   ctx.beginPath();
-  ctx.arc(x + 12, y - 14, 2, 0, Math.PI * 2);
+  ctx.arc(x + 18, y - 16, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = colors.danger;
+  ctx.beginPath();
+  ctx.arc(x + 26, y - 13, 3.5, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function draw(ctx: CanvasRenderingContext2D, state: HookADuckState, aim: { x: number; y: number }) {
+function draw(
+  ctx: CanvasRenderingContext2D,
+  state: RopeAReindeerState,
+  aim: { x: number; y: number },
+) {
   const { colors } = theme;
 
   ctx.fillStyle = colors.background;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // The stream: a wooden trough with water running round it.
+  // The track: a snowy path inside a wooden fence.
   ctx.strokeStyle = colors.wood;
   ctx.lineWidth = 76;
   ctx.beginPath();
-  ctx.ellipse(STREAM.x, STREAM.y, STREAM.rx, STREAM.ry, 0, 0, Math.PI * 2);
+  ctx.ellipse(TRACK.x, TRACK.y, TRACK.rx, TRACK.ry, 0, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.strokeStyle = colors.water;
+  ctx.strokeStyle = colors.text;
   ctx.lineWidth = 60;
   ctx.stroke();
 
-  // Further ducks first, so nearer ones float in front.
-  const ducks = state.ducks.map((duck) => duckPosition(duck)).sort((a, b) => a.y - b.y);
-  for (const pos of ducks) drawDuck(ctx, pos.x, pos.y);
+  // Further reindeer first, so nearer ones run in front.
+  const herd = state.reindeer.map((deer) => reindeerPosition(deer)).sort((a, b) => a.y - b.y);
+  for (const pos of herd) drawReindeer(ctx, pos.x, pos.y);
 
   // Booth awning.
   const stripe = WIDTH / 16;
   for (let i = 0; i < 16; i++) {
     ctx.fillStyle = i % 2 === 0 ? colors.stripeA : colors.stripeB;
-    ctx.fillRect(i * stripe, 0, stripe, ROD_Y);
+    ctx.fillRect(i * stripe, 0, stripe, BEAM_Y);
   }
 
-  // The line and hook, hanging from the rod.
-  const { hook } = state;
-  const hookX = hook.motion === 'ready' ? aim.x : hook.x;
-  const hookY = hook.motion === 'ready' ? ROD_Y + 20 : hookPosition(hook).y;
-  ctx.strokeStyle = colors.text;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(hookX, ROD_Y);
-  ctx.lineTo(hookX, hookY);
-  ctx.stroke();
-  ctx.strokeStyle = colors.muted;
+  // The rope and its loop, hanging from the beam.
+  const { lasso } = state;
+  const loopX = lasso.motion === 'ready' ? aim.x : lasso.x;
+  const loopY = lasso.motion === 'ready' ? BEAM_Y + 20 : lassoPosition(lasso).y;
+  ctx.strokeStyle = colors.accent;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(hookX - 6, hookY, 6, 0, Math.PI);
+  ctx.moveTo(loopX, BEAM_Y);
+  ctx.lineTo(loopX, loopY - 8);
   ctx.stroke();
-  if (hook.caught) drawDuck(ctx, hookX, hookY + 22);
+  ctx.beginPath();
+  ctx.ellipse(loopX, loopY, 16, 8, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  if (lasso.caught) drawReindeer(ctx, loopX, loopY + 22);
 
-  if (hook.motion === 'ready' && state.phase === 'playing') {
+  if (lasso.motion === 'ready' && state.phase === 'playing') {
     ctx.strokeStyle = colors.muted;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -231,7 +263,7 @@ function draw(ctx: CanvasRenderingContext2D, state: HookADuckState, aim: { x: nu
   ctx.textAlign = 'left';
   ctx.fillText(`Score ${state.score}`, 16, HEIGHT - 20);
   ctx.textAlign = 'right';
-  ctx.fillText(`Casts ${state.casts}/${CASTS}`, WIDTH - 16, HEIGHT - 20);
+  ctx.fillText(`Throws ${state.throws}/${THROWS}`, WIDTH - 16, HEIGHT - 20);
 
   if (state.phase === 'over') {
     ctx.fillStyle = colors.background;
@@ -241,17 +273,18 @@ function draw(ctx: CanvasRenderingContext2D, state: HookADuckState, aim: { x: nu
     ctx.textAlign = 'center';
     ctx.fillStyle = colors.accent;
     ctx.font = canvasFont('title', 'bold');
-    ctx.fillText(`Out of casts! You scored ${state.score}`, WIDTH / 2, HEIGHT / 2);
+    ctx.fillText(`Out of throws! You scored ${state.score}`, WIDTH / 2, HEIGHT / 2);
     ctx.fillStyle = colors.text;
     ctx.font = canvasFont('body');
     ctx.fillText('Click to play again', WIDTH / 2, HEIGHT / 2 + 40);
   }
 }
 
-export const hookADuck: CarnivalGame = {
+export const ropeAReindeer: CarnivalGame = {
+  // The id stays the same so saved scores and #/play/hook-a-duck keep working.
   id: 'hook-a-duck',
-  name: 'Hook a Duck',
-  description: 'Hook the rubber ducks as they float by. The number under each duck is its score.',
+  name: 'Rope a Reindeer',
+  description: 'Lasso the reindeer as they run by. The number on each tag is its score.',
 
   start(canvas) {
     const ctx = canvas.getContext('2d');
@@ -261,7 +294,7 @@ export const hookADuck: CarnivalGame = {
 
     let state = createState();
     let scoreRecorded = false;
-    const aim = { x: STREAM.x, y: STREAM.y + STREAM.ry };
+    const aim = { x: TRACK.x, y: TRACK.y + TRACK.ry };
 
     const toCanvas = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -277,7 +310,7 @@ export const hookADuck: CarnivalGame = {
         state = createState();
         scoreRecorded = false;
       } else {
-        cast(state, aim.x, aim.y);
+        throwLasso(state, aim.x, aim.y);
       }
     };
     canvas.addEventListener('pointermove', onMove);
@@ -291,7 +324,7 @@ export const hookADuck: CarnivalGame = {
       last = time;
       step(state, dt);
       if (state.phase === 'over' && !scoreRecorded) {
-        recordScore(hookADuck.id, state.score);
+        recordScore(ropeAReindeer.id, state.score);
         scoreRecorded = true;
       }
       draw(ctx, state, aim);
@@ -307,4 +340,4 @@ export const hookADuck: CarnivalGame = {
   },
 };
 
-export default hookADuck;
+export default ropeAReindeer;

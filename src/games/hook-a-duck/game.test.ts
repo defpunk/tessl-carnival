@@ -1,111 +1,111 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CASTS,
-  DUCK_COUNT,
-  DUCK_VALUES,
-  HOOK_TIME,
-  STREAM,
-  STREAM_SPEED,
-  cast,
+  LASSO_TIME,
+  REINDEER_COUNT,
+  REINDEER_VALUES,
+  THROWS,
+  TRACK,
+  TRACK_SPEED,
   createState,
-  duckAt,
-  duckPosition,
+  reindeerAt,
+  reindeerPosition,
   step,
-  type Duck,
+  throwLasso,
+  type Reindeer,
 } from './game';
 
-/** A state with one duck sitting still at the front of the stream. */
-function stateWithDuck(value: number) {
+/** A state with one reindeer standing still at the front of the track. */
+function stateWithReindeer(value: number) {
   const state = createState(() => 0);
-  const duck: Duck = { angle: Math.PI / 2, value };
-  state.ducks = [duck];
-  return { state, duck };
+  const deer: Reindeer = { angle: Math.PI / 2, value };
+  state.reindeer = [deer];
+  return { state, deer };
 }
 
-/** Steps until the hook is back up. */
-function finishCast(state: ReturnType<typeof createState>) {
-  for (let i = 0; i < 100 && state.hook.motion !== 'ready'; i++) step(state, HOOK_TIME / 4);
+/** Steps until the lasso is back up. */
+function finishThrow(state: ReturnType<typeof createState>) {
+  for (let i = 0; i < 100 && state.lasso.motion !== 'ready'; i++) step(state, LASSO_TIME / 4);
 }
 
-describe('hook a duck', () => {
-  it('starts with every cast left, no score and a stream of ducks', () => {
+describe('rope a reindeer', () => {
+  it('starts with every throw left, no score and a herd of reindeer', () => {
     const state = createState();
-    expect(state.casts).toBe(CASTS);
+    expect(state.throws).toBe(THROWS);
     expect(state.score).toBe(0);
     expect(state.phase).toBe('playing');
-    expect(state.ducks).toHaveLength(DUCK_COUNT);
-    for (const duck of state.ducks) expect(DUCK_VALUES).toContain(duck.value);
+    expect(state.reindeer).toHaveLength(REINDEER_COUNT);
+    for (const deer of state.reindeer) expect(REINDEER_VALUES).toContain(deer.value);
   });
 
-  it('floats the ducks round the stream in a loop', () => {
+  it('runs the reindeer round the track in a loop', () => {
     const state = createState();
-    const duck = state.ducks[0];
-    duck.angle = 0;
+    const deer = state.reindeer[0];
+    deer.angle = 0;
     step(state, 1);
-    expect(duck.angle).toBeCloseTo(STREAM_SPEED);
-    step(state, (Math.PI * 2) / STREAM_SPEED);
-    expect(duck.angle).toBeCloseTo(STREAM_SPEED);
-    expect(duck.angle).toBeLessThan(Math.PI * 2);
+    expect(deer.angle).toBeCloseTo(TRACK_SPEED);
+    step(state, (Math.PI * 2) / TRACK_SPEED);
+    expect(deer.angle).toBeCloseTo(TRACK_SPEED);
+    expect(deer.angle).toBeLessThan(Math.PI * 2);
   });
 
-  it('uses one cast each time the hook goes down', () => {
+  it('uses one throw each time the lasso drops', () => {
     const state = createState();
-    expect(cast(state, 400, 400)).toBe(true);
-    expect(state.casts).toBe(CASTS - 1);
-    expect(state.hook.motion).toBe('lowering');
+    expect(throwLasso(state, 400, 400)).toBe(true);
+    expect(state.throws).toBe(THROWS - 1);
+    expect(state.lasso.motion).toBe('dropping');
   });
 
-  it('cannot cast again while the hook is still out', () => {
+  it('cannot throw again while the lasso is still out', () => {
     const state = createState();
-    cast(state, 400, 400);
-    expect(cast(state, 400, 400)).toBe(false);
-    expect(state.casts).toBe(CASTS - 1);
+    throwLasso(state, 400, 400);
+    expect(throwLasso(state, 400, 400)).toBe(false);
+    expect(state.throws).toBe(THROWS - 1);
   });
 
-  it('scores the number on the base of the duck it hooks', () => {
-    const { state, duck } = stateWithDuck(25);
-    // Aim where the duck will be once the hook is down.
-    const later = { ...duck, angle: duck.angle + STREAM_SPEED * HOOK_TIME };
-    const aim = duckPosition(later);
-    cast(state, aim.x, aim.y);
-    step(state, HOOK_TIME);
+  it('scores the number on the tag of the reindeer it ropes', () => {
+    const { state, deer } = stateWithReindeer(25);
+    // Aim where the reindeer will be once the lasso is down.
+    const later = { ...deer, angle: deer.angle + TRACK_SPEED * LASSO_TIME };
+    const aim = reindeerPosition(later);
+    throwLasso(state, aim.x, aim.y);
+    step(state, LASSO_TIME);
     expect(state.score).toBe(25);
-    expect(state.hook.caught?.value).toBe(25);
-    expect(state.ducks).toHaveLength(0);
+    expect(state.lasso.caught?.value).toBe(25);
+    expect(state.reindeer).toHaveLength(0);
   });
 
-  it('puts a hooked duck back in the stream once the hook is up', () => {
-    const { state, duck } = stateWithDuck(10);
-    const aim = duckPosition({ ...duck, angle: duck.angle + STREAM_SPEED * HOOK_TIME });
-    cast(state, aim.x, aim.y);
-    finishCast(state);
-    expect(state.hook.caught).toBeNull();
-    expect(state.ducks).toHaveLength(1);
+  it('puts a roped reindeer back on the track once the lasso is up', () => {
+    const { state, deer } = stateWithReindeer(10);
+    const aim = reindeerPosition({ ...deer, angle: deer.angle + TRACK_SPEED * LASSO_TIME });
+    throwLasso(state, aim.x, aim.y);
+    finishThrow(state);
+    expect(state.lasso.caught).toBeNull();
+    expect(state.reindeer).toHaveLength(1);
   });
 
-  it('scores nothing when the hook misses', () => {
-    const { state } = stateWithDuck(50);
-    cast(state, STREAM.x, STREAM.y);
-    finishCast(state);
+  it('scores nothing when the lasso misses', () => {
+    const { state } = stateWithReindeer(50);
+    throwLasso(state, TRACK.x, TRACK.y);
+    finishThrow(state);
     expect(state.score).toBe(0);
-    expect(state.ducks).toHaveLength(1);
+    expect(state.reindeer).toHaveLength(1);
   });
 
-  it('ends the round once the last cast is back up', () => {
+  it('ends the round once the last throw is back up', () => {
     const state = createState();
-    state.casts = 1;
-    cast(state, STREAM.x, STREAM.y);
-    step(state, HOOK_TIME / 2);
+    state.throws = 1;
+    throwLasso(state, TRACK.x, TRACK.y);
+    step(state, LASSO_TIME / 2);
     expect(state.phase).toBe('playing');
-    finishCast(state);
+    finishThrow(state);
     expect(state.phase).toBe('over');
-    expect(cast(state, STREAM.x, STREAM.y)).toBe(false);
+    expect(throwLasso(state, TRACK.x, TRACK.y)).toBe(false);
   });
 
-  it('only hooks a duck close to the hook', () => {
-    const duck: Duck = { angle: 0, value: 5 };
-    const pos = duckPosition(duck);
-    expect(duckAt([duck], pos.x + 10, pos.y)).toBe(duck);
-    expect(duckAt([duck], pos.x + 60, pos.y)).toBeUndefined();
+  it('only ropes a reindeer close to the lasso', () => {
+    const deer: Reindeer = { angle: 0, value: 5 };
+    const pos = reindeerPosition(deer);
+    expect(reindeerAt([deer], pos.x + 10, pos.y)).toBe(deer);
+    expect(reindeerAt([deer], pos.x + 60, pos.y)).toBeUndefined();
   });
 });
