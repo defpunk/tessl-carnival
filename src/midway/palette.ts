@@ -26,6 +26,9 @@ export const palette = {
   hedge: '#3f7a4a',
   hedgeDark: '#2e5f3a',
   hedgeLight: '#55915c',
+  pine: '#2f6b3e',
+  pineDark: '#214f2d',
+  pineLight: '#4a8a55',
   shadow: 'rgba(60, 80, 130, 0.24)',
 
   red: colors.stripeA,
