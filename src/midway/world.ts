@@ -41,6 +41,7 @@ export type PropKind =
   | 'peaked-tent'
   | 'ferris-wheel'
   | 'carousel'
+  | 'ice-rink'
   | 'wagon'
   | 'cart'
   | 'ticket-booth'
@@ -205,7 +206,7 @@ export function layoutMidway(gameIds: readonly string[]): MidwayMap {
   }
 
   // By the gate.
-  add('round-tent', 2, entrance, 4, 4, 2);
+  add('ice-rink', 2, entrance, 4, 4);
   add('cart', 7, entrance + 1, 1, 1, 3);
   add('ticket-booth', AVENUE_X - 2, height - 2);
   add('carousel', 17, entrance, 4, 4);

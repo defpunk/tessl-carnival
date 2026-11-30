@@ -644,6 +644,69 @@ function carousel(ctx: Ctx, prop: Prop, t: number) {
   flag(ctx, c[0], c[1] - roofZ - 28, t, palette.gold);
 }
 
+const RINK_WALL = 7;
+const RINK_SKATERS = 6;
+
+/** An ice rink, with skaters gliding round it. */
+function iceRink(ctx: Ctx, prop: Prop, t: number) {
+  const x = prop.x + 0.2;
+  const y = prop.y + 0.2;
+  const w = prop.w - 0.4;
+  const d = prop.h - 0.4;
+  const stripes = [palette.red, palette.cream];
+  poly(ctx, rectPoints({ x: x + 0.25, y: y + 0.25, w, h: d }), palette.shadow);
+  // The back boards, then the ice.
+  stripedWall(ctx, { x, y }, { x: x + w, y }, 0, RINK_WALL, 8, stripes);
+  stripedWall(ctx, { x, y }, { x, y: y + d }, 0, RINK_WALL, 8, stripes);
+  poly(ctx, rectPoints({ x, y, w, h: d }, 1), palette.ice);
+  poly(ctx, rectPoints({ x: x + 0.4, y: y + 0.3, w: w * 0.45, h: d * 0.25 }, 1), palette.iceShine);
+  // Scratches the skates have left on the ice.
+  const cx = x + w / 2;
+  const cy = y + d / 2;
+  const track: Pt[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    track.push(at(cx + Math.cos(a) * w * 0.33, cy + Math.sin(a) * d * 0.33, 1));
+  }
+  stroke(ctx, track, palette.iceScratch, 0.8);
+
+  // Skaters round the ice, drawn back to front.
+  const skaters = Array.from({ length: RINK_SKATERS }, (_, i) => {
+    const speed = i % 2 ? 0.55 : 0.4;
+    const angle = t * speed + (i / RINK_SKATERS) * Math.PI * 2;
+    const radius = i % 2 ? 0.36 : 0.26;
+    const px = cx + Math.cos(angle) * w * radius;
+    const py = cy + Math.sin(angle) * d * radius;
+    // The way they're heading on screen decides which way they face.
+    const vx = -Math.sin(angle);
+    const vy = Math.cos(angle);
+    const screen = toScreen(px, py);
+    return { i, screen, dx: vx - vy, dy: vx + vy };
+  }).sort((p, q) => p.screen.y - q.screen.y);
+  for (const { i, screen, dx, dy } of skaters) {
+    person(ctx, screen.x, screen.y - 1, visitorLook(i + 7), {
+      swing: Math.sin(t * 2.4 + i * 1.7) * 0.8,
+      back: dy < 0,
+      dir: dx < 0 ? -1 : 1,
+    });
+  }
+
+  // The front boards, low enough to see the skaters over.
+  stripedWall(ctx, { x, y: y + d }, { x: x + w, y: y + d }, 0, RINK_WALL, 8, stripes);
+  stripedWall(ctx, { x: x + w, y }, { x: x + w, y: y + d }, 0, RINK_WALL, 8, stripes);
+
+  // A sign on a post at the front corner.
+  const post = at(x + w, y + d);
+  stroke(ctx, [post, [post[0], post[1] - 36]], palette.woodDark, 2);
+  onPlane(ctx, at(x + w, y + d, 40), () =>
+    signBoard(ctx, 'ICE RINK', 30, 9, {
+      board: palette.blue,
+      edge: palette.blueShade,
+      text: palette.cream,
+    }),
+  );
+}
+
 // ── Square things ─────────────────────────────────────────────────────────
 
 /** A tent with a ridged roof running along the x axis. */
@@ -1575,6 +1638,7 @@ const PROP_HEIGHTS: Record<Prop['kind'], number> = {
   'peaked-tent': 56,
   'ferris-wheel': 150,
   carousel: 86,
+  'ice-rink': 52,
   wagon: 38,
   cart: 50,
   'ticket-booth': 46,
@@ -1769,6 +1833,8 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
       return ferrisWheel(ctx, prop, t);
     case 'carousel':
       return carousel(ctx, prop, t);
+    case 'ice-rink':
+      return iceRink(ctx, prop, t);
     case 'wagon':
       return wagon(ctx, prop);
     case 'cart':
